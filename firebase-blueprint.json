@@ -1,0 +1,210 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Preferensi belajar dan tanggal target utama pengguna (tanpa PII sensitif).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "ieltsTargetDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "lpdpTargetDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "loaTargetDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "cpnsTargetDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "dailyHours": { "type": "number" },
+        "targetIeltsBand": { "type": "number" },
+        "studyMode": { "type": "string", "enum": ["santai", "seimbang", "sprint"] },
+        "initialized": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "ieltsTargetDate",
+        "lpdpTargetDate",
+        "loaTargetDate",
+        "cpnsTargetDate",
+        "dailyHours",
+        "targetIeltsBand",
+        "studyMode",
+        "initialized",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScheduleTask": {
+      "title": "ScheduleTask",
+      "description": "Blok jadwal belajar mingguan untuk IELTS, LoA, LPDP, atau CPNS.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "track": { "type": "string", "enum": ["ielts", "loa", "lpdp", "cpns"] },
+        "dayOfWeek": { "type": "integer" },
+        "timeSlot": { "type": "string", "enum": ["pagi", "siang", "malam"] },
+        "durationMinutes": { "type": "integer" },
+        "priority": { "type": "string", "enum": ["p0", "p1", "p2"] },
+        "notes": { "type": "string", "maxLength": 400 },
+        "completed": { "type": "boolean" },
+        "weekNumber": { "type": "integer" },
+        "practiceTrack": { "type": "string", "enum": ["none", "ielts", "cpns", "tbs", "writing"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "track",
+        "dayOfWeek",
+        "timeSlot",
+        "durationMinutes",
+        "priority",
+        "notes",
+        "completed",
+        "weekNumber",
+        "practiceTrack",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UniversityTarget": {
+      "title": "UniversityTarget",
+      "description": "Pelacak target kampus dan status LoA Unconditional.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "program": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "country": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "intake": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "ieltsRequired": { "type": "number" },
+        "deadline": { "type": "string", "maxLength": 10, "pattern": "^([0-9]{4}-[0-9]{2}-[0-9]{2})?$" },
+        "status": { "type": "string", "enum": ["riset", "dokumen", "submitted", "conditional", "unconditional"] },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "program",
+        "country",
+        "intake",
+        "ieltsRequired",
+        "deadline",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChecklistItem": {
+      "title": "ChecklistItem",
+      "description": "Item checklist dokumen dan persiapan LPDP, IELTS, serta CPNS.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["lpdp_doc", "lpdp_essay", "ielts_prep", "cpns_admin"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 300 },
+        "completed": { "type": "boolean" },
+        "dueDate": { "type": "string", "maxLength": 10, "pattern": "^([0-9]{4}-[0-9]{2}-[0-9]{2})?$" },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "category",
+        "title",
+        "description",
+        "completed",
+        "dueDate",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PracticeSession": {
+      "title": "PracticeSession",
+      "description": "Riwayat hasil latihan soal IELTS, CPNS, dan TBS LPDP.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "track": { "type": "string", "enum": ["ielts", "cpns", "tbs"] },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "score": { "type": "integer" },
+        "maxScore": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "totalCount": { "type": "integer" },
+        "durationSeconds": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "track",
+        "category",
+        "score",
+        "maxScore",
+        "correctCount",
+        "totalCount",
+        "durationSeconds",
+        "createdAt"
+      ]
+    },
+    "WritingDraft": {
+      "title": "WritingDraft",
+      "description": "Draf latihan IELTS Writing Task 1/2 atau esai LPDP.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["ielts_task1", "ielts_task2", "lpdp_essay"] },
+        "promptTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "content": { "type": "string", "maxLength": 8000 },
+        "wordCount": { "type": "integer" },
+        "rubricChecks": { "type": "integer" },
+        "estimatedBand": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "kind",
+        "promptTitle",
+        "content",
+        "wordCount",
+        "rubricChecks",
+        "estimatedBand",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil preferensi belajar dan target tanggal ujian per pengguna."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/ScheduleTask" },
+      "description": "Daftar blok jadwal belajar mingguan milik pengguna."
+    },
+    "/users/{userId}/universities/{universityId}": {
+      "schema": { "$ref": "#/entities/UniversityTarget" },
+      "description": "Pelacak universitas tujuan dan status LoA Unconditional milik pengguna."
+    },
+    "/users/{userId}/checklist/{itemId}": {
+      "schema": { "$ref": "#/entities/ChecklistItem" },
+      "description": "Checklist dokumen dan kesiapan LPDP, IELTS, serta CPNS milik pengguna."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/PracticeSession" },
+      "description": "Riwayat sesi latihan dan skor kuis milik pengguna (immutable)."
+    },
+    "/users/{userId}/writings/{writingId}": {
+      "schema": { "$ref": "#/entities/WritingDraft" },
+      "description": "Draf tulisan IELTS Writing dan esai LPDP milik pengguna."
+    }
+  }
+}

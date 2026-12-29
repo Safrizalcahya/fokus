@@ -1,0 +1,328 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isIsoDate(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isOptionalIsoDate(val) {
+      return val is string && (val.size() == 0 || (val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')));
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function parentUserExistsAfter(userId) {
+      return existsAfter(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'ieltsTargetDate', 'lpdpTargetDate',
+          'loaTargetDate', 'cpnsTargetDate', 'dailyHours', 'targetIeltsBand',
+          'studyMode', 'initialized', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'ieltsTargetDate', 'lpdpTargetDate',
+          'loaTargetDate', 'cpnsTargetDate', 'dailyHours', 'targetIeltsBand',
+          'studyMode', 'initialized', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && isIsoDate(data.ieltsTargetDate)
+        && isIsoDate(data.lpdpTargetDate)
+        && isIsoDate(data.loaTargetDate)
+        && isIsoDate(data.cpnsTargetDate)
+        && data.dailyHours is number && data.dailyHours >= 0.5 && data.dailyHours <= 12
+        && data.targetIeltsBand is number && data.targetIeltsBand >= 4.0 && data.targetIeltsBand <= 9.0
+        && data.studyMode in ['santai', 'seimbang', 'sprint']
+        && data.initialized is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScheduleTask(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'track', 'dayOfWeek', 'timeSlot',
+          'durationMinutes', 'priority', 'notes', 'completed',
+          'weekNumber', 'practiceTrack', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'track', 'dayOfWeek', 'timeSlot',
+          'durationMinutes', 'priority', 'notes', 'completed',
+          'weekNumber', 'practiceTrack', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.track in ['ielts', 'loa', 'lpdp', 'cpns']
+        && data.dayOfWeek is int && data.dayOfWeek >= 1 && data.dayOfWeek <= 7
+        && data.timeSlot in ['pagi', 'siang', 'malam']
+        && data.durationMinutes is int && data.durationMinutes >= 5 && data.durationMinutes <= 360
+        && data.priority in ['p0', 'p1', 'p2']
+        && data.notes is string && data.notes.size() <= 400
+        && data.completed is bool
+        && data.weekNumber is int && data.weekNumber >= 1 && data.weekNumber <= 52
+        && data.practiceTrack in ['none', 'ielts', 'cpns', 'tbs', 'writing']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUniversityTarget(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'program', 'country', 'intake',
+          'ieltsRequired', 'deadline', 'status', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'program', 'country', 'intake',
+          'ieltsRequired', 'deadline', 'status', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.program is string && data.program.size() >= 1 && data.program.size() <= 120
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 60
+        && data.intake is string && data.intake.size() >= 1 && data.intake.size() <= 40
+        && data.ieltsRequired is number && data.ieltsRequired >= 0 && data.ieltsRequired <= 9.0
+        && isOptionalIsoDate(data.deadline)
+        && data.status in ['riset', 'dokumen', 'submitted', 'conditional', 'unconditional']
+        && data.notes is string && data.notes.size() <= 400
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChecklistItem(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'category', 'title', 'description', 'completed',
+          'dueDate', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'category', 'title', 'description', 'completed',
+          'dueDate', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.category in ['lpdp_doc', 'lpdp_essay', 'ielts_prep', 'cpns_admin']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.description is string && data.description.size() <= 300
+        && data.completed is bool
+        && isOptionalIsoDate(data.dueDate)
+        && data.notes is string && data.notes.size() <= 400
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPracticeSession(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'track', 'category', 'score', 'maxScore',
+          'correctCount', 'totalCount', 'durationSeconds', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'track', 'category', 'score', 'maxScore',
+          'correctCount', 'totalCount', 'durationSeconds', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.track in ['ielts', 'cpns', 'tbs']
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && data.score is int && data.score >= 0 && data.score <= 1000
+        && data.maxScore is int && data.maxScore >= 1 && data.maxScore <= 1000
+        && data.score <= data.maxScore
+        && data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 200
+        && data.totalCount is int && data.totalCount >= 1 && data.totalCount <= 200
+        && data.correctCount <= data.totalCount
+        && data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 18000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWritingDraft(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'kind', 'promptTitle', 'content', 'wordCount',
+          'rubricChecks', 'estimatedBand', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'kind', 'promptTitle', 'content', 'wordCount',
+          'rubricChecks', 'estimatedBand', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.kind in ['ielts_task1', 'ielts_task2', 'lpdp_essay']
+        && data.promptTitle is string && data.promptTitle.size() >= 1 && data.promptTitle.size() <= 160
+        && data.content is string && data.content.size() <= 8000
+        && data.wordCount is int && data.wordCount >= 0 && data.wordCount <= 5000
+        && data.rubricChecks is int && data.rubricChecks >= 0 && data.rubricChecks <= 20
+        && data.estimatedBand is number && data.estimatedBand >= 0 && data.estimatedBand <= 9.0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'ieltsTargetDate', 'lpdpTargetDate', 'loaTargetDate',
+            'cpnsTargetDate', 'dailyHours', 'targetIeltsBand', 'studyMode',
+            'initialized', 'updatedAt'
+          ])
+        );
+      allow delete: if false;
+
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(taskId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(taskId)
+          && isValidScheduleTask(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExistsAfter(userId);
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(taskId)
+          && isValidScheduleTask(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'track', 'dayOfWeek', 'timeSlot', 'durationMinutes',
+              'priority', 'notes', 'completed', 'weekNumber', 'practiceTrack', 'updatedAt'
+            ])
+          );
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(taskId);
+      }
+
+      match /universities/{universityId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(universityId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(universityId)
+          && isValidUniversityTarget(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExistsAfter(userId);
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(universityId)
+          && isValidUniversityTarget(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'program', 'country', 'intake', 'ieltsRequired',
+              'deadline', 'status', 'notes', 'updatedAt'
+            ])
+          );
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(universityId);
+      }
+
+      match /checklist/{itemId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(itemId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(itemId)
+          && isValidChecklistItem(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExistsAfter(userId);
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(itemId)
+          && isValidChecklistItem(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'category', 'title', 'description', 'completed', 'dueDate', 'notes', 'updatedAt'
+            ])
+          );
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(itemId);
+      }
+
+      match /sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(sessionId)
+          && isValidPracticeSession(incoming(), userId)
+          && incoming().createdAt == request.time
+          && parentUserExistsAfter(userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(sessionId);
+      }
+
+      match /writings/{writingId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(writingId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(writingId)
+          && isValidWritingDraft(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExistsAfter(userId);
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(writingId)
+          && isValidWritingDraft(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'promptTitle', 'content', 'wordCount', 'rubricChecks', 'estimatedBand', 'updatedAt'
+            ])
+          );
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(writingId);
+      }
+    }
+  }
+}

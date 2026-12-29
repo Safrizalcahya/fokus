@@ -1,0 +1,6 @@
+{
+  "name": "JalurFokus — Jadwal & Latihan IELTS, LPDP, LoA & CPNS",
+  "description": "Perencana jadwal belajar prioritas dan sistem latihan interaktif untuk persiapan IELTS, LoA Unconditional, LPDP Batch 1, dan SKD CPNS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
